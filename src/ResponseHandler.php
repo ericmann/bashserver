@@ -70,6 +70,26 @@ class ResponseHandler
     }
 
     /**
+     * Send padding chunks and record cumulative time from start
+     * This matches the Python implementation's timing approach
+     * 
+     * @param float $startTime The start time reference
+     * @return array<float> Array of cumulative times (time elapsed since start)
+     */
+    public function sendPaddingChunksWithTiming(float $startTime): array
+    {
+        $timings = [];
+        
+        for ($i = 0; $i < $this->config->getMaxPadding(); $i++) {
+            $this->sendChunk($this->padding);
+            // Record cumulative time from start (not absolute timestamp)
+            $timings[] = microtime(true) - $startTime;
+        }
+        
+        return $timings;
+    }
+
+    /**
      * Send final empty chunk to complete chunked transfer
      */
     public function sendFinalChunk(): void
@@ -79,17 +99,28 @@ class ResponseHandler
 
     /**
      * Write data to socket with error handling
+     * Must write ALL data and block if necessary
      */
     private function writeToSocket(string $data): void
     {
-        $written = @fwrite($this->socket, $data);
+        $length = strlen($data);
+        $written = 0;
         
-        if ($written === false) {
-            throw new \RuntimeException("Failed to write to socket");
+        // Write all data, looping if necessary (like Python's sendall)
+        while ($written < $length) {
+            $result = @fwrite($this->socket, substr($data, $written));
+            
+            if ($result === false || $result === 0) {
+                throw new \RuntimeException("Failed to write to socket");
+            }
+            
+            $written += $result;
         }
 
-        // Ensure data is sent immediately
-        @fflush($this->socket);
+        // Flush to ensure data is sent (this may block!)
+        if (@fflush($this->socket) === false) {
+            throw new \RuntimeException("Socket closed during flush");
+        }
     }
 
     /**

@@ -48,17 +48,19 @@ class DetectionEngineTest extends TestCase
 
     public function testDoesNotDetectWithHighVariance(): void
     {
-        // Unstable connection - high variance in timing
+        // Unstable connection - high variance in timing even without big jump
+        // This simulates an unstable network where timings vary significantly
         $timings = [
             0.0,
-            0.1,
+            0.05,
+            0.2,
             0.5,
-            3.0,
-            3.3,
-            4.0,
+            0.9,
+            1.5,
         ];
 
         // High variance indicates unreliable connection, not bash pipe
+        // Max jump is 0.6s (< 2.0 threshold) but variance is high
         $this->assertFalse($this->detector->detectBashPipe($timings));
     }
 

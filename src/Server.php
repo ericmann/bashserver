@@ -128,6 +128,18 @@ class Server
 
         $this->log("Request for {$requestData['uri']} from {$requestData['user_agent']}");
 
+        // Set socket options for proper detection
+        stream_set_blocking($clientSocket, true);
+        
+        // Import stream as socket to set TCP options
+        if (function_exists('socket_import_stream')) {
+            $sock = @socket_import_stream($clientSocket);
+            if ($sock !== false) {
+                @socket_set_option($sock, SOL_TCP, TCP_NODELAY, 1);
+                @socket_set_option($sock, SOL_SOCKET, SO_SNDBUF, $this->config->getBufferSize());
+            }
+        }
+
         // Create response handler
         $handler = new ResponseHandler($clientSocket, $this->config);
 
@@ -139,19 +151,22 @@ class Server
         $goodPayload = ResponseHandler::readPayloadFile($this->config->getGoodFile());
         $badPayload = ResponseHandler::readPayloadFile($this->config->getBadFile());
 
-        // Send ticker payload (contains sleep command)
-        $handler->sendChunk($tickerPayload);
-
         // Check if request is from curl/wget
         if (!$this->isCurlOrWget($requestData['user_agent'])) {
+            $handler->sendChunk($tickerPayload);
             $handler->sendChunk($goodPayload);
             $handler->sendFinalChunk();
             $this->log("Not curl/wget - sending good payload");
             return;
         }
 
-        // Send padding chunks and measure timing
-        $timings = $handler->sendPaddingChunks();
+        // Send ticker payload and measure timing
+        // Record cumulative time from start (like Python version)
+        $startTime = microtime(true);
+        $handler->sendChunk($tickerPayload);
+        
+        // Send padding chunks and record cumulative times
+        $timings = $handler->sendPaddingChunksWithTiming($startTime);
 
         // Analyze timing to detect bash pipe
         $stats = $this->detector->getDetectionStats($timings);

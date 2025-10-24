@@ -31,7 +31,7 @@ class Config
         $this->endpoint = $config['endpoint'] ?? '/setup.bash';
         $this->bufferSize = (int)($config['buffer_size'] ?? 87380);
         $this->socketTimeout = (int)($config['socket_timeout'] ?? 10);
-        $this->maxPadding = (int)($config['max_padding'] ?? 16);
+        $this->maxPadding = (int)($config['max_padding'] ?? 32);
         $this->minJump = (float)($config['min_jump'] ?? 2.0);
         $this->maxVariance = (float)($config['max_variance'] ?? 0.1);
         $this->tickerFile = $config['ticker_file'] ?? __DIR__ . '/../payloads/ticker.sh';
@@ -50,7 +50,7 @@ class Config
             'endpoint' => $_ENV['BASH_SERVER_ENDPOINT'] ?? '/setup.bash',
             'buffer_size' => (int)($_ENV['BASH_SERVER_BUFFER_SIZE'] ?? 87380),
             'socket_timeout' => (int)($_ENV['BASH_SERVER_TIMEOUT'] ?? 10),
-            'max_padding' => (int)($_ENV['BASH_SERVER_MAX_PADDING'] ?? 16),
+            'max_padding' => (int)($_ENV['BASH_SERVER_MAX_PADDING'] ?? 32),
             'min_jump' => (float)($_ENV['BASH_SERVER_MIN_JUMP'] ?? 2.0),
             'max_variance' => (float)($_ENV['BASH_SERVER_MAX_VARIANCE'] ?? 0.1),
             'ticker_file' => $_ENV['BASH_SERVER_TICKER_FILE'] ?? null,

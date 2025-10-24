@@ -10,7 +10,7 @@ This project is a modern PHP 8.4 implementation of the technique originally rese
 - Blog Post: [Detecting the use of "curl | bash" server side](https://www.idontplaydarts.com/2016/04/detecting-curl-pipe-bash-server-side/)
 - Archived: [Internet Archive](https://web.archive.org/)
 
-**PHP Implementation:** Eric Mann (2024)
+**PHP Implementation:** Eric Mann (2025)
 
 ## How It Works
 

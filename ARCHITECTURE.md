@@ -235,7 +235,7 @@ Transfer-Encoding: chunked\r\n
 | `min_jump` | Minimum delay to detect (seconds) | 2.0 |
 | `max_variance` | Maximum variance for stable connection | 0.1 |
 | `buffer_size` | TCP send buffer size (bytes) | 87380 |
-| `max_padding` | Number of padding chunks to send | 16 |
+|| `max_padding` | Number of padding chunks to send | 32 |
 | `socket_timeout` | Connection timeout (seconds) | 10 |
 
 ## Security Considerations

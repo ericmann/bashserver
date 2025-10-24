@@ -13,6 +13,7 @@ services:
       - BASH_SERVER_ENABLE_SSL=false
       - BASH_SERVER_MIN_JUMP=2.0
       - BASH_SERVER_MAX_VARIANCE=0.1
+      - BASH_SERVER_MAX_PADDING=32
     volumes:
       - ./payloads:/app/payloads:ro
     restart: unless-stopped

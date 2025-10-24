@@ -104,7 +104,7 @@ All configuration via environment variables (see `Config.php`):
 - `BASH_SERVER_ENDPOINT`: URL endpoint (default: `/setup.bash`)
 - `BASH_SERVER_BUFFER_SIZE`: TCP send buffer size (default: `87380`)
 - `BASH_SERVER_TIMEOUT`: Socket timeout seconds (default: `10`)
-- `BASH_SERVER_MAX_PADDING`: Number of padding chunks (default: `16`)
+- `BASH_SERVER_MAX_PADDING`: Number of padding chunks (default: `32`)
 - `BASH_SERVER_MIN_JUMP`: Minimum timing jump for detection (default: `2.0`)
 - `BASH_SERVER_MAX_VARIANCE`: Maximum variance for stable connection (default: `0.1`)
 - `BASH_SERVER_ENABLE_SSL`: Enable SSL/TLS (default: `false`)

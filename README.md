@@ -8,7 +8,7 @@ This project is a modern PHP 8.4 implementation of the technique originally rese
 
 **Original Research:**
 - Blog Post: [Detecting the use of "curl | bash" server side](https://www.idontplaydarts.com/2016/04/detecting-curl-pipe-bash-server-side/)
-- Archived: [Internet Archive](https://web.archive.org/)
+- Archived: [Internet Archive](https://web.archive.org/web/20250622061208/https://www.idontplaydarts.com/2016/04/detecting-curl-pipe-bash-server-side/)
 
 **PHP Implementation:** Eric Mann (2025)
 
@@ -218,7 +218,7 @@ curl https://example.com/setup.bash -o script.sh
 | `BASH_SERVER_ENDPOINT` | `/setup.bash` | URL endpoint |
 | `BASH_SERVER_BUFFER_SIZE` | `87380` | TCP send buffer size |
 | `BASH_SERVER_TIMEOUT` | `10` | Socket timeout (seconds) |
-| `BASH_SERVER_MAX_PADDING` | `16` | Number of padding chunks |
+| `BASH_SERVER_MAX_PADDING` | `32` | Number of padding chunks |
 | `BASH_SERVER_MIN_JUMP` | `2.0` | Minimum timing jump for detection |
 | `BASH_SERVER_MAX_VARIANCE` | `0.1` | Maximum variance for stable connection |
 | `BASH_SERVER_ENABLE_SSL` | `false` | Enable SSL/TLS |
@@ -227,7 +227,14 @@ curl https://example.com/setup.bash -o script.sh
 
 ## License
 
-This project is licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
+This project is licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later). See the [LICENSE](LICENSE) file for details.
+
+Copyright (C) 2025 Eric Mann  
+Copyright (C) 2016 Phil (Original Research)
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+This PHP implementation is based on the original Python implementation and research by Phil, which is also licensed under GPL-3.0-or-later.
 
 ## References
 

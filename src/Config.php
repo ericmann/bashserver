@@ -39,9 +39,6 @@ class Config
     private string $tickerFile;
     private string $goodFile;
     private string $badFile;
-    private bool $enableSsl;
-    private ?string $certFile;
-    private ?string $keyFile;
 
     public function __construct(array $config = [])
     {
@@ -56,9 +53,6 @@ class Config
         $this->tickerFile = $config['ticker_file'] ?? __DIR__ . '/../payloads/ticker.sh';
         $this->goodFile = $config['good_file'] ?? __DIR__ . '/../payloads/good.sh';
         $this->badFile = $config['bad_file'] ?? __DIR__ . '/../payloads/bad.sh';
-        $this->enableSsl = (bool)($config['enable_ssl'] ?? false);
-        $this->certFile = $config['cert_file'] ?? __DIR__ . '/../cert.pem';
-        $this->keyFile = $config['key_file'] ?? __DIR__ . '/../key.pem';
     }
 
     public static function fromEnvironment(): self
@@ -75,9 +69,6 @@ class Config
             'ticker_file' => $_ENV['BASH_SERVER_TICKER_FILE'] ?? null,
             'good_file' => $_ENV['BASH_SERVER_GOOD_FILE'] ?? null,
             'bad_file' => $_ENV['BASH_SERVER_BAD_FILE'] ?? null,
-            'enable_ssl' => filter_var($_ENV['BASH_SERVER_ENABLE_SSL'] ?? 'false', FILTER_VALIDATE_BOOLEAN),
-            'cert_file' => $_ENV['BASH_SERVER_CERT_FILE'] ?? null,
-            'key_file' => $_ENV['BASH_SERVER_KEY_FILE'] ?? null,
         ]);
     }
 
@@ -136,24 +127,8 @@ class Config
         return $this->badFile;
     }
 
-    public function isSslEnabled(): bool
-    {
-        return $this->enableSsl;
-    }
-
-    public function getCertFile(): ?string
-    {
-        return $this->certFile;
-    }
-
-    public function getKeyFile(): ?string
-    {
-        return $this->keyFile;
-    }
-
     public function getListenAddress(): string
     {
-        $protocol = $this->enableSsl ? 'ssl' : 'tcp';
-        return "{$protocol}://{$this->host}:{$this->port}";
+        return "tcp://{$this->host}:{$this->port}";
     }
 }

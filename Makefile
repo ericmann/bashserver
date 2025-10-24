@@ -1,4 +1,4 @@
-.PHONY: help install test serve docker-build docker-run docker-stop certs clean
+.PHONY: help install test serve build run stop certs clean
 
 help:
 	@echo "Bash Server - Makefile Commands"
@@ -7,9 +7,9 @@ help:
 	@echo "  make install       - Install PHP dependencies"
 	@echo "  make test          - Run PHPUnit tests"
 	@echo "  make serve         - Start the PHP server"
-	@echo "  make docker-build  - Build Docker image"
-	@echo "  make docker-run    - Run Docker container"
-	@echo "  make docker-stop   - Stop Docker container"
+	@echo "  make build  - Build Docker image"
+	@echo "  make run    - Run Docker container"
+	@echo "  make stop   - Stop Docker container"
 	@echo "  make certs         - Generate SSL certificates"
 	@echo "  make clean         - Clean up generated files"
 	@echo ""
@@ -26,17 +26,17 @@ serve:
 	@echo "Starting server..."
 	php src/server.php
 
-docker-build:
+build:
 	@echo "Building Docker image..."
-	docker build -t bashserver .
+	docker compose build
 
-docker-run:
+run:
 	@echo "Running Docker container..."
-	docker-compose up
+	docker compose up
 
-docker-stop:
+stop:
 	@echo "Stopping Docker container..."
-	docker-compose down
+	docker compose down
 
 certs:
 	@echo "Generating SSL certificates..."

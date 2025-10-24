@@ -52,7 +52,6 @@ class Server
 
         $this->log("Server started on {$this->config->getHost()}:{$this->config->getPort()}");
         $this->log("Endpoint: {$this->config->getEndpoint()}");
-        $this->log("SSL: " . ($this->config->isSslEnabled() ? 'enabled' : 'disabled'));
 
         while ($this->running) {
             $clientSocket = @stream_socket_accept($this->serverSocket, -1, $peerName);
@@ -92,15 +91,6 @@ class Server
         // Set socket options
         stream_context_set_option($context, 'socket', 'so_reuseaddr', 1);
         stream_context_set_option($context, 'socket', 'so_sndbuf', $this->config->getBufferSize());
-
-        // Configure SSL if enabled
-        if ($this->config->isSslEnabled()) {
-            stream_context_set_option($context, 'ssl', 'local_cert', $this->config->getCertFile());
-            stream_context_set_option($context, 'ssl', 'local_pk', $this->config->getKeyFile());
-            stream_context_set_option($context, 'ssl', 'verify_peer', false);
-            stream_context_set_option($context, 'ssl', 'verify_peer_name', false);
-            stream_context_set_option($context, 'ssl', 'allow_self_signed', true);
-        }
 
         $this->serverSocket = @stream_socket_server(
             $this->config->getListenAddress(),

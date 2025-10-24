@@ -4,82 +4,151 @@ This file provides guidance to WARP (warp.dev) when working with code in this re
 
 ## Project Overview
 
-This is a security research tool that detects when shell scripts are being executed via `curl | bash` or `wget -O - | bash` patterns. It serves different payloads based on whether the script is being piped directly to bash or downloaded normally.
+This is a security research tool that detects when shell scripts are being executed via `curl | bash` or `wget -O - | bash` patterns using timing analysis. The server delivers different payloads based on whether the script is being piped directly to bash or downloaded normally.
 
-**Core Concept**: The server uses timing analysis to detect if the HTTP response is being buffered (normal download) or immediately executed line-by-line (piped to bash). It exploits the timing difference in TCP buffer consumption to identify malicious download patterns.
+**Core Concept**: The server uses timing analysis to detect if the HTTP response is being buffered (normal download) or immediately executed line-by-line (piped to bash). It exploits the timing difference in TCP buffer consumption to identify these patterns.
 
-**Reference**: Based on the technique described at https://www.idontplaydarts.com/2016/04/detecting-curl-pipe-bash-server-side/
+**Original Research**: Based on the technique by Phil (idontplaydarts.com, 2016)
+**Current Implementation**: Modern PHP 8.4 with Docker support
 
-## Architecture
+## Architecture (PHP 8.4)
 
-### Main Components
+### Core Components
 
-- **`mogui.py`**: Core HTTP server implementing curl|bash detection
-  - `MoguiServer`: Threaded TCP server with SSL support and payload management
-  - `HTTPHandler`: Request handler that performs timing analysis on TCP buffer consumption
-  - Detection algorithm: Analyzes variance in packet timing to differentiate between piped and buffered execution
+- **`src/Server.php`**: Main HTTP server with socket handling and client connection management
+- **`src/DetectionEngine.php`**: Timing analysis algorithm that calculates variance and detects bash pipe execution
+- **`src/ResponseHandler.php`**: HTTP chunked encoding implementation and payload delivery
+- **`src/Config.php`**: Configuration management with environment variable support
+- **`src/server.php`**: Entry point script with signal handling
 
 ### Detection Mechanism
 
-The server sends:
-1. Plain payload (always sent)
-2. Multiple padding chunks to fill TCP buffers
-3. Timing analysis: measures variance and maximum jump in packet transmission times
-4. If `variance < max_variance` AND `maximum_jump > min_jump`: client is piping to bash → send `bad.sh`
-5. Otherwise: send `good.sh`
+1. Send initial payload containing a delay command (`ticker.sh` with `sleep 3`)
+2. Send multiple padding chunks (null bytes) to fill TCP buffers
+3. Measure timing of each chunk transmission
+4. Analyze timing data:
+   - Calculate differences between consecutive timestamps
+   - Find maximum jump (indicates sleep/bash execution)
+   - Calculate variance of remaining timings
+   - If `variance < max_variance` AND `max_jump > min_jump`: **bash pipe detected**
+5. Deliver `bad.sh` if detected, otherwise `good.sh`
 
 ### Payload Files
 
-- **`ticker.sh`**: Base file with delay (sent first to all clients)
+Located in `payloads/` directory:
+- **`ticker.sh`**: Delay command sent to all clients
 - **`good.sh`**: Benign payload for normal downloads
-- **`bad.sh`**: "Malicious" payload (ASCII art) served when curl|bash is detected
-- **`cert.pem` / `key.pem`**: SSL certificates for HTTPS support
+- **`bad.sh`**: "Malicious" payload (ASCII art) for detected curl|bash
 
-## Running the Server
+## Development Commands
+
+### Setup
 
 ```bash
-# Python 2.7 required (legacy code)
-python2 mogui.py
+# Install dependencies
+make install
+# or
+composer install
 ```
 
-Default configuration:
-- Host: `0.0.0.0`
-- Port: `5555`
-- Endpoint: `/setup.bash`
-- SSL enabled with included certs
+### Running the Server
 
-## Python Version
+```bash
+# Direct PHP execution
+make serve
+# or
+php src/server.php
 
-This code is **Python 2.7 only**. It uses:
-- Legacy `print` statements (not function calls)
-- `SocketServer` module (renamed to `socketserver` in Python 3)
-- Python 2 string handling
+# With Docker
+make docker-run
+# or
+docker-compose up
+```
 
-**To modernize**: Would need to port to Python 3 by updating imports, print statements, and string handling.
+### Testing
 
-## Testing the Server
+```bash
+# Run all tests
+make test
+# or
+composer test
+# or
+./vendor/bin/phpunit
+
+# Run specific test suite
+./vendor/bin/phpunit tests/Unit
+./vendor/bin/phpunit tests/Integration
+```
+
+### Test the Detection
 
 ```bash
 # Normal download (should receive good.sh)
-curl https://localhost:5555/setup.bash
+curl http://localhost:5555/setup.bash
 
 # Piped to bash (should receive bad.sh)
-curl https://localhost:5555/setup.bash | bash
+curl http://localhost:5555/setup.bash | bash
+
+# With wget
+wget -O - http://localhost:5555/setup.bash | bash
 ```
 
 ## Configuration
 
-Server parameters are hardcoded in `mogui.py` main block (lines 200-208):
-- Detection thresholds: `min_jump=2.0`, `max_variance=0.1`
-- Payload files for URI mapping
-- Buffer size: 87380 bytes
-- Socket timeout: 10 seconds
-- Max padding blocks: 16
+### Environment Variables
 
-To add new endpoints, call `SERVER.setscript(uri, (ticker, good, bad, min_jump, max_var))`.
+All configuration via environment variables (see `Config.php`):
 
-## Dependencies
+- `BASH_SERVER_HOST`: Bind address (default: `0.0.0.0`)
+- `BASH_SERVER_PORT`: Listen port (default: `5555`)
+- `BASH_SERVER_ENDPOINT`: URL endpoint (default: `/setup.bash`)
+- `BASH_SERVER_BUFFER_SIZE`: TCP send buffer size (default: `87380`)
+- `BASH_SERVER_TIMEOUT`: Socket timeout seconds (default: `10`)
+- `BASH_SERVER_MAX_PADDING`: Number of padding chunks (default: `16`)
+- `BASH_SERVER_MIN_JUMP`: Minimum timing jump for detection (default: `2.0`)
+- `BASH_SERVER_MAX_VARIANCE`: Maximum variance for stable connection (default: `0.1`)
+- `BASH_SERVER_ENABLE_SSL`: Enable SSL/TLS (default: `false`)
+- `BASH_SERVER_CERT_FILE`: SSL certificate path (default: `cert.pem`)
+- `BASH_SERVER_KEY_FILE`: SSL private key path (default: `key.pem`)
 
-- `numpy`: For standard deviation calculation in timing analysis
-- `ssl`: For HTTPS support
-- `SocketServer`: Core networking (Python 2 stdlib)
+### Docker Configuration
+
+Edit `docker-compose.yml` to adjust environment variables or port mappings.
+
+## Project Structure
+
+```
+.
+├── src/                        # PHP source code
+│   ├── Config.php             # Configuration management
+│   ├── DetectionEngine.php    # Timing analysis & detection
+│   ├── ResponseHandler.php    # HTTP chunked encoding
+│   ├── Server.php             # Main HTTP server
+│   └── server.php             # Entry point
+├── tests/                      # PHPUnit tests
+│   ├── Unit/                  # Unit tests
+│   └── Integration/           # Integration tests
+├── payloads/                   # Shell script payloads
+│   ├── ticker.sh
+│   ├── good.sh
+│   └── bad.sh
+├── Dockerfile                  # Docker image definition
+├── docker-compose.yml          # Docker Compose configuration
+├── composer.json               # PHP dependencies
+├── phpunit.xml                 # PHPUnit configuration
+├── Makefile                    # Common tasks
+└── generate-certs.sh          # SSL certificate generation
+```
+
+## Key Technical Details
+
+- **PHP Version**: Requires PHP 8.4+ with `sockets` and `pcntl` extensions
+- **Socket Handling**: Uses `stream_socket_*` functions for low-level TCP control
+- **Buffer Management**: Sets fixed TCP send buffer size to reduce timing variance
+- **Chunked Encoding**: Manually implements HTTP chunked transfer encoding
+- **Timing**: Uses `microtime(true)` for microsecond precision timing analysis
+- **Signal Handling**: Graceful shutdown on SIGINT/SIGTERM via `pcntl_signal`
+
+## Legacy Python Code
+
+The original Python 2.7 implementation (`mogui.py`) is preserved for reference but is no longer maintained. The PHP implementation provides the same functionality with modern language features and better deployment options.

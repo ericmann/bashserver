@@ -1,0 +1,10 @@
+.git
+.gitignore
+*.md
+!README.md
+vendor/
+tests/
+.env
+*.pyc
+mogui.py
+Detecting*.html
